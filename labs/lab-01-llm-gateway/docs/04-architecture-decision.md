@@ -4,7 +4,7 @@
 
 **Decision:** Introduce a dedicated LLM Gateway as the centralized access layer between application consumers and the inference infrastructure.
 
-Following the evaluation of architectural alternatives, the security team has decided to adopt a dedicated LLM Gateway to provide centralized access management, model abstraction, request traceability, and consumption governance.
+Following the evaluation of architectural alternatives, the security team has decided to adopt a dedicated LLM Gateway to provide centralized access management, model abstraction, request traceability, and usage visibility.
 
 All application requests to LLM services must pass through this gateway. Applications must not communicate directly with inference backends.
 
@@ -18,8 +18,8 @@ The Security Assessment identified several limitations in the initial architectu
 - There is no centralized application-level authentication mechanism.
 - Applications depend on backend-specific endpoints and model identifiers.
 - Request traceability and usage visibility are fragmented.
-- Consumption limits cannot be centrally enforced per application.
 - Security controls are distributed across individual applications.
+- There is no centralized access point through which application access can be consistently managed.
 
 The Solution Evaluation considered four architectural alternatives:
 
@@ -28,9 +28,11 @@ The Solution Evaluation considered four architectural alternatives:
 3. Custom LLM gateway.
 4. Dedicated LLM gateway.
 
-A dedicated LLM gateway was selected because it offers the most appropriate balance between LLM-specific capabilities, centralized governance, implementation effort, and future extensibility.
+A dedicated LLM gateway was selected because it offers the most appropriate balance between LLM-specific capabilities, centralized access management, implementation effort, and future extensibility.
 
 It also reduces the need to develop and maintain custom functionality while providing a suitable foundation for the security requirements identified in this laboratory.
+
+Advanced resource consumption governance, including per-application limits, budgets, and advanced rate-limiting policies, is not part of the current implementation scope. These capabilities may be introduced in a subsequent laboratory.
 
 ## 3. Target Architecture
 
@@ -41,7 +43,7 @@ The target architecture introduces a centralized gateway between application con
 The main logical components are:
 
 - **Application Consumers:** Applications that request LLM inference services.
-- **LLM Gateway:** Central component responsible for authenticating applications, managing access, routing requests, and applying governance controls.
+- **LLM Gateway:** Central component responsible for authenticating applications, managing access, routing requests, and tracking usage.
 - **Inference Backend:** Infrastructure responsible for executing model inference requests.
 - **Management and Persistence Layer:** Supporting services used by the gateway to manage configuration, credentials, usage information, and operational data.
 
@@ -59,13 +61,12 @@ The logical request flow is:
                         |
                         v
               +-------------------+
-              |    LLM Gateway    |
-              |-------------------|
+              |    LLM Gateway   |
+              |------------------|
               | Authentication   |
-              | Access Management |
-              | Model Routing     |
-              | Usage Tracking    |
-              | Usage Governance  |
+              | Access Management|
+              | Model Routing    |
+              | Usage Tracking   |
               +---------+---------+
                         |
                         | Backend Request
@@ -97,7 +98,6 @@ Each application must:
 - Access LLM services through the gateway endpoint.
 - Request models using logical identifiers exposed by the gateway.
 - Avoid depending on backend-specific endpoints or model names.
-- Be subject to independently configurable consumption limits.
 
 Application credentials identify the consuming application, not the individual employee using it.
 
@@ -110,30 +110,33 @@ The gateway is the central enforcement point for application access to inference
 Its responsibilities include:
 
 **Application Authentication**
+
 - Validate application credentials before forwarding inference requests.
 - Associate each request with the corresponding application consumer.
 
 **Credential Management**
+
 - Support independently managed application credentials.
 - Allow credentials to be revoked without requiring changes to other applications.
 
 **Model Abstraction and Routing**
+
 - Expose logical model identifiers to applications.
 - Map logical identifiers to backend-specific models and endpoints.
 - Allow backend configuration changes without requiring application changes, provided the exposed API contract remains compatible.
 
 **Request Traceability and Usage Visibility**
+
 - Record request metadata and associate usage with the originating application.
 - Provide visibility into application-level consumption.
 - Avoid storing complete prompts and responses unless explicitly required by a future use case and supported by appropriate data protection controls.
 
-**Usage Governance**
-- Apply independently configurable consumption limits for application consumers.
-- Reject requests that exceed the applicable limits.
-
 **Centralized Access**
+
 - Provide a common API endpoint for all application consumers.
 - Prevent applications from bypassing the gateway to access inference backends directly.
+
+Advanced usage governance, including per-application consumption limits, budgets, and advanced rate-limiting policies, is not a mandatory responsibility in this laboratory. These capabilities are deferred to a subsequent phase.
 
 The exact implementation of these responsibilities depends on the gateway technology selected in the Technology Selection stage.
 
@@ -147,7 +150,7 @@ Its responsibilities are limited to:
 - Processing inference requests received from the gateway.
 - Returning inference responses to the gateway.
 
-Application authentication, consumer credential management, and application-level usage governance are centralized at the gateway.
+Application authentication, consumer credential management, and request-level access management are centralized at the gateway.
 
 The inference backend must not be directly accessible by application consumers.
 
@@ -174,7 +177,7 @@ The target architecture follows these principles:
 
 All application inference requests must pass through the gateway.
 
-This establishes a single enforcement point for application authentication, access management, request tracking, and consumption governance.
+This establishes a single enforcement point for application authentication, access management, and request tracking.
 
 ### 4.2 Least Privilege and Consumer Isolation
 
@@ -228,8 +231,7 @@ The target architecture is designed to address all requirements identified in th
 | SR-04 Infrastructure Abstraction | LLM Gateway and Network Architecture | Provide a common endpoint and prevent direct application access to backends. |
 | SR-05 Request Traceability | LLM Gateway | Associate requests with their originating application. |
 | SR-06 Usage Visibility | LLM Gateway and Persistence Layer | Collect and expose application-level usage information. |
-| SR-07 Per-Application Usage Limits | LLM Gateway | Enforce independently configurable consumption limits. |
-| SR-08 Centralized Access Point | LLM Gateway and Network Architecture | Route all application inference requests through the gateway. |
+| SR-07 Centralized Access Point | LLM Gateway and Network Architecture | Route all application inference requests through the gateway. |
 
 These controls define the intended architectural behavior. Their effective implementation and enforcement must be validated during the implementation and security testing stages.
 
@@ -259,4 +261,26 @@ Model abstraction reduces application coupling, but changes to backend models ma
 
 **Limited Scope**
 
-This architecture does not provide complete enterprise identity
+This architecture does not provide complete enterprise identity and access management.
+
+Application credentials identify service consumers rather than individual employees. Employee authentication, Single Sign-On (SSO), and employee-level authorization are outside the scope of this laboratory.
+
+Similarly, the architecture establishes the foundation for centralized usage visibility but does not implement advanced resource consumption governance. Per-application limits, budgets, and advanced rate-limiting policies are deferred to a subsequent laboratory.
+
+**High Availability and Resilience**
+
+The architecture introduces a centralized gateway dependency but does not include a high-availability deployment, automated failover, or disaster recovery mechanisms.
+
+These capabilities are recognized as important operational considerations but remain outside the scope of this laboratory.
+
+## 7. Conclusion
+
+The selected architecture introduces a dedicated LLM Gateway as the centralized access and security enforcement layer between application consumers and inference infrastructure.
+
+It addresses the identified requirements through independent application authentication, credential management, model and infrastructure abstraction, request traceability, usage visibility, and centralized access.
+
+The architecture also establishes clear network boundaries between application consumers, the gateway, inference infrastructure, and supporting persistence services.
+
+Advanced resource consumption governance, enterprise identity integration, and high-availability deployment remain potential future extensions rather than implementation commitments for this laboratory.
+
+The next step is to evaluate specific gateway technologies and select an implementation that satisfies the architectural requirements.

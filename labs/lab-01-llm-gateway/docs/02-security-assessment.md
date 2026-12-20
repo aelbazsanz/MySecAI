@@ -4,7 +4,7 @@
 
 This document describes the Security team's assessment of the existing LLM infrastructure and the requirements submitted by the business departments.
 
-Its purpose is to identify the security and governance gaps introduced by allowing multiple independent applications to consume the organization's LLM services.
+Its purpose is to identify the security gaps introduced by allowing multiple independent applications to consume the organization's LLM services.
 
 The assessment translates stakeholder requests into security requirements that can be evaluated against potential architectural solutions.
 
@@ -12,7 +12,7 @@ Technology selection and implementation decisions are intentionally excluded fro
 
 ## 2. Scope
 
-The assessment focuses on the security and governance of application-to-LLM communications.
+The assessment focuses on the security of application-to-LLM communications and the centralized management of application access.
 
 The following areas are in scope:
 
@@ -20,13 +20,14 @@ The following areas are in scope:
 - Separation and identification of application consumers.
 - Decoupling applications from inference infrastructure.
 - Request traceability and usage visibility.
-- Resource consumption governance.
 - Centralized management of access to LLM services.
 
 The following areas are outside the scope of this laboratory:
 
 - Individual employee authentication and corporate Single Sign-On (SSO).
 - Advanced authorization policies based on employee identity or business roles.
+- Per-application resource consumption limits and budgets.
+- Advanced rate limiting and token consumption governance.
 - Prompt injection detection and prevention.
 - Content filtering and LLM guardrails.
 - Retrieval-Augmented Generation (RAG) security.
@@ -39,7 +40,7 @@ These topics may be addressed in future laboratories.
 
 The current environment allows applications to communicate directly with the Ollama inference server.
 
-This architecture is sufficient for initial experimentation, but it does not provide the centralized governance capabilities required when multiple applications become independent consumers of the same LLM infrastructure.
+This architecture is sufficient for initial experimentation, but it does not provide the centralized access management and visibility capabilities required when multiple applications become independent consumers of the same LLM infrastructure.
 
 The Security team has identified the following gaps.
 
@@ -95,7 +96,7 @@ The organization must be able to associate requests with their originating appli
 
 The initial implementation should focus on metadata and usage information rather than storing complete prompts and responses.
 
-### 3.4 Resource Consumption Governance
+### 3.4 Resource Consumption Risk
 
 **Observation**
 
@@ -107,11 +108,15 @@ A single application could generate excessive requests and consume a disproporti
 
 This could degrade service availability for other applications and users.
 
-**Required capability**
+**Assessment**
 
-The organization must be able to define and enforce usage limits for individual application consumers.
+The risk of uncontrolled resource consumption must be acknowledged when multiple applications share inference infrastructure.
 
-These limits must help prevent uncontrolled consumption and provide a basis for fair resource allocation.
+However, implementing and enforcing per-application consumption limits, budgets and advanced rate-limiting policies is outside the scope of this laboratory.
+
+The initial implementation will provide basic usage visibility, allowing the organization to identify consumption associated with individual applications.
+
+Advanced resource consumption governance may be addressed in a future laboratory.
 
 ### 3.5 Centralized Access Management
 
@@ -129,71 +134,3 @@ This increases operational complexity and makes consistent enforcement more diff
 
 Applications must use a common access endpoint for LLM requests.
 
-The architecture must provide a centralized location where application access, model routing and consumption policies can be managed.
-
-## 4. Security Requirements
-
-Based on the assessment, the Security team establishes the following requirements.
-
-| ID | Requirement | Description |
-|---|---|---|
-| SR-01 | Application Authentication | Every application must authenticate using its own credentials. |
-| SR-02 | Independent Credential Management | Application credentials must be independently managed and revocable. |
-| SR-03 | Model Abstraction | Applications must use logical model identifiers instead of depending on specific underlying model implementations. |
-| SR-04 | Infrastructure Abstraction | Applications must not need direct knowledge of inference server endpoints. |
-| SR-05 | Request Traceability | Requests must be attributable to their originating application. |
-| SR-06 | Usage Visibility | The organization must have visibility into request activity and resource consumption. |
-| SR-07 | Per-Application Usage Limits | Usage limits must be configurable and enforceable independently for each application. |
-| SR-08 | Centralized Access Point | All application requests must pass through a common access endpoint. |
-
-These requirements represent the minimum security and governance capabilities expected from the proposed architecture.
-
-## 5. Security Considerations
-
-The proposed solution must also consider the following architectural risks.
-
-### 5.1 Centralized Component as a Critical Dependency
-
-Introducing a centralized access component creates a common dependency for all consuming applications.
-
-If this component becomes unavailable or compromised, multiple applications may be affected simultaneously.
-
-The component must therefore be treated as part of the organization's critical infrastructure.
-
-High availability is outside the scope of this laboratory, but the implications of this architectural decision must be acknowledged.
-
-### 5.2 Credential Protection
-
-Application credentials must be treated as secrets.
-
-They must not be embedded in source code, committed to version control or unnecessarily exposed in logs.
-
-Administrative credentials must also be separated from application credentials and protected accordingly.
-
-### 5.3 Network Segmentation
-
-Applications should not require direct connectivity to the inference server or the database used for gateway management.
-
-Network access should be restricted according to component responsibilities.
-
-### 5.4 Audit Data and Privacy
-
-Request traceability should provide sufficient information to identify consumers and investigate usage without unnecessarily collecting sensitive conversation content.
-
-The organization should distinguish operational metadata from prompts and generated responses.
-
-## 6. Assessment Outcome
-
-The current architecture does not provide sufficient centralized control for an environment in which multiple independent applications consume shared LLM infrastructure.
-
-The Security team concludes that the future architecture must provide:
-
-- Centralized application authentication and access management.
-- Logical abstraction of models and inference infrastructure.
-- Request traceability and usage visibility.
-- Independent consumption limits for application consumers.
-- A common access point for all LLM-consuming applications.
-
-The next step is to evaluate possible architectural approaches capable of satisfying these requirements.
-
-The evaluation must consider not only the security capabilities provided by each approach, but also its operational complexity, maintainability and suitability for the organization's current environment.

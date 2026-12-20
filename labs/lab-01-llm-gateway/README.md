@@ -6,9 +6,11 @@ In Lab 00, we deployed a local Large Language Model (LLM) inference environment 
 
 That initial environment was designed for experimentation. However, as more applications begin consuming LLM services, additional security and governance requirements emerge.
 
-This laboratory introduces a dedicated LLM Gateway to provide centralized access management, application authentication, model abstraction, request traceability, and consumption governance.
+This laboratory introduces a dedicated LLM Gateway to provide centralized access management, application authentication, model abstraction, request traceability, and usage visibility.
 
 The objective is to understand not only how to deploy an LLM Gateway, but also how to identify the organizational requirements that justify its introduction, evaluate architectural alternatives, select an appropriate technology, and validate the resulting security controls.
+
+Advanced consumption governance, including per-application limits, budgets, and rate limiting, will be addressed in a subsequent laboratory.
 
 ## Business Scenario
 
@@ -25,10 +27,12 @@ As adoption increases, the Security Team identifies several concerns:
 - Applications need independent credentials and access management.
 - Applications should not depend directly on inference infrastructure endpoints or backend-specific model names.
 - Requests and resource consumption must be attributable to individual applications.
-- Consumption limits must be configurable independently for each application.
+- Consumption limits should eventually be configurable independently for each application.
 - Access to inference services must be centralized.
 
 The organization therefore decides to introduce an LLM Gateway as the controlled access layer between application consumers and inference infrastructure.
+
+The initial implementation focuses on centralized access management and usage visibility. Advanced consumption governance is deferred to a subsequent laboratory.
 
 ## Learning Objectives
 
@@ -42,7 +46,8 @@ By completing this laboratory, you will learn how to:
 - Configure independent API credentials for application consumers.
 - Abstract backend models through logical model identifiers.
 - Integrate LiteLLM with Ollama and PostgreSQL.
-- Implement and validate application-level usage tracking and consumption limits.
+- Implement and validate application-level usage tracking.
+- Independently revoke and restore application credentials.
 - Apply Docker network segmentation to isolate application consumers from backend infrastructure.
 - Identify architectural limitations and potential improvements.
 
@@ -56,7 +61,7 @@ The main components are:
 |---|---|
 | Application A | First independent application consumer. |
 | Application B | Second independent application consumer. |
-| LiteLLM Proxy | Centralized authentication, access management, model routing, usage tracking, and consumption governance. |
+| LiteLLM Proxy | Centralized authentication, access management, model routing, and usage tracking. |
 | Ollama | Inference backend hosting the language model. |
 | PostgreSQL | Persistent storage for LiteLLM management and usage data. |
 
@@ -92,12 +97,12 @@ The laboratory focuses on the following capabilities:
 | Capability | Description |
 |---|---|
 | Application Authentication | Each application uses its own API credential. |
-| Credential Management | Application credentials can be managed and revoked independently. |
+| Credential Management | Application credentials can be managed, revoked, and restored independently. |
 | Model Abstraction | Applications use logical model identifiers instead of backend-specific names. |
 | Infrastructure Abstraction | Applications access inference services through a common gateway endpoint. |
 | Request Traceability | Requests can be associated with their originating application. |
 | Usage Visibility | Application-level consumption information can be inspected. |
-| Consumption Governance | Independent usage limits can be configured for application consumers. |
+| Centralized Access | All application inference requests pass through the gateway. |
 | Network Segmentation | Applications cannot directly access inference or persistence services. |
 
 ### Out of Scope
@@ -106,6 +111,9 @@ The following capabilities are not addressed in this laboratory:
 
 - Individual employee authentication and Single Sign-On (SSO).
 - Advanced role-based access control for employees.
+- Per-application request and token rate limits.
+- Per-application budgets and quotas.
+- Advanced consumption governance and abuse prevention.
 - Prompt injection detection and mitigation.
 - Content filtering and advanced LLM guardrails.
 - Retrieval-Augmented Generation (RAG).
@@ -150,15 +158,26 @@ At the end of this laboratory, you will have a working environment in which two 
 You will be able to demonstrate:
 
 - Independent application authentication.
+- Independent credential revocation and restoration.
 - Centralized model access and routing.
 - Request attribution and usage visibility.
-- Application-level consumption governance.
 - Network isolation between application consumers and backend services.
 
 More importantly, you will understand the architectural and security decisions behind introducing an LLM Gateway into an enterprise LLM environment.
 
 ## Status
 
-**Current stage:** Architecture and technology selection completed. Implementation pending.
+**Current stage:** Architecture and technology selection completed. Core implementation deployed and partially validated.
 
-The laboratory will be considered complete once the deployment is functional and the defined security requirements have been validated through practical exercises.
+The implementation has demonstrated:
+
+- Successful integration between LiteLLM, Ollama, and PostgreSQL.
+- Successful authentication using independent application API keys.
+- Model access through a logical model identifier.
+- Application-level usage tracking.
+- Independent credential blocking, with the corresponding authentication failure for the blocked application while the other application remains operational.
+- Configuration to avoid storing complete prompts and responses in the spend log fields tested.
+
+Network segmentation validation, restoration of the blocked credential, and completion of the implementation and security documentation remain pending.
+
+The laboratory will be considered complete once the deployment is fully documented and all defined security requirements have been validated through practical exercises.

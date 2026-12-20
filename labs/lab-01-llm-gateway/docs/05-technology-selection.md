@@ -25,13 +25,14 @@ The candidates are evaluated against the following criteria:
 | Model Abstraction and Routing | Ability to expose logical model identifiers and route requests to inference backends. |
 | OpenAI-Compatible API | Ability to provide a familiar API interface to application developers. |
 | Usage Tracking | Ability to associate requests and consumption with individual application consumers. |
-| Consumption Governance | Ability to enforce per-consumer budgets or rate limits. |
 | Ollama Integration | Ability to communicate with the existing Ollama inference backend. |
 | Persistence Integration | Support for persistent management and usage data. |
 | Deployment Complexity | Practicality of deploying and operating the solution using the laboratory's Docker Compose environment. |
 | Extensibility | Ability to integrate additional inference providers and models in the future. |
 
 The evaluation considers the requirements of this laboratory rather than every enterprise feature available in each product.
+
+Advanced consumption governance, including per-consumer budgets, request and token rate limits, and quotas, is considered a potential future capability rather than a mandatory selection criterion for this laboratory.
 
 ## 3. Candidate Technologies
 
@@ -59,7 +60,7 @@ The gateway can be deployed as a container and configured using a declarative YA
 - Provides virtual keys suitable for identifying individual application consumers.
 - Supports independent credential management.
 - Provides model abstraction and routing.
-- Includes usage tracking and consumption governance mechanisms.
+- Includes usage tracking and additional consumption governance mechanisms.
 - Supports PostgreSQL for persistent management data.
 - Provides an OpenAI-compatible API, reducing application integration complexity.
 - Can be deployed using Docker Compose without requiring a Kubernetes environment.
@@ -75,9 +76,11 @@ The gateway can be deployed as a container and configured using a declarative YA
 
 LiteLLM provides a strong functional match for the requirements of this laboratory.
 
-Its virtual key mechanism, model routing, usage tracking, and budget management capabilities make it particularly suitable for implementing application-level access governance.
+Its virtual key mechanism, model routing, and usage tracking capabilities make it particularly suitable for implementing centralized application access management and basic usage visibility.
 
-Its container-based deployment model also fits the existing Docker Compose environment.
+Its additional budget and rate-limiting capabilities also provide a foundation for future consumption governance exercises.
+
+Its container-based deployment model fits the existing Docker Compose environment.
 
 ### 3.2 Kong AI Gateway
 
@@ -167,7 +170,6 @@ The following table summarizes the suitability of each candidate against the tec
 | Model Abstraction and Routing | Native | Native | Native |
 | OpenAI-Compatible API | Yes | Yes | Yes |
 | Usage Tracking | Native | Native | Supported |
-| Consumption Governance | Budgets and rate limits | Policies and rate limits | Token-based quotas and rate limits |
 | Ollama Integration | Supported | Supported | Supported through backend integration |
 | PostgreSQL Integration | Native proxy persistence integration | Depends on deployment and management architecture | Not a primary built-in management model |
 | Docker Compose Suitability | High | Possible, with additional considerations | Lower for the intended deployment |
@@ -193,16 +195,18 @@ The criteria are weighted according to their importance for this laboratory.
 |---|---:|---:|---:|---:|
 | Application Authentication and Credential Management | 20% | 5 | 4 | 4 |
 | Model Abstraction and Routing | 15% | 5 | 5 | 5 |
-| Usage Tracking and Governance | 20% | 5 | 4 | 4 |
+| Usage Tracking | 15% | 5 | 4 | 4 |
 | Ollama and Backend Integration | 10% | 5 | 4 | 4 |
 | Persistence Integration | 10% | 5 | 3 | 3 |
-| Docker Compose Deployment Suitability | 15% | 5 | 3 | 2 |
+| Docker Compose Deployment Suitability | 20% | 5 | 3 | 2 |
 | Extensibility | 10% | 4 | 5 | 5 |
-| **Weighted Total** | **100%** | **4.9** | **4.0** | **3.9** |
+| **Weighted Total** | **100%** | **4.9** | **4.0** | **3.8** |
 
 The scores represent a qualitative assessment for the specific scope and deployment model of this laboratory. They are not vendor benchmarks or universal product rankings.
 
-The weighting gives priority to application-level security, usage governance, and practical deployment because these are the primary objectives of the exercise.
+The weighting gives priority to application-level security, usage tracking, and practical deployment because these are the primary objectives of the exercise.
+
+Advanced consumption governance is not included as a separate weighted criterion because its implementation is deferred to a subsequent laboratory.
 
 ## 6. Selected Technology
 
@@ -213,12 +217,13 @@ LiteLLM Proxy is selected as the implementation of the dedicated LLM Gateway def
 The selection is based on the following considerations:
 
 1. **Security requirements alignment:** Virtual keys provide a practical mechanism for assigning independent credentials to application consumers.
-2. **Centralized governance:** The gateway supports usage tracking, budgets, and rate limits at the consumer level.
+2. **Centralized access management:** The gateway provides a common access point through which application credentials can be validated and managed.
 3. **Model abstraction:** Applications can use logical model identifiers while LiteLLM handles backend routing.
-4. **Backend compatibility:** LiteLLM supports integration with Ollama and other inference providers.
-5. **Persistent management:** PostgreSQL can be used to persist gateway management and usage data.
-6. **Deployment simplicity:** The gateway can be deployed as a container and integrated into the existing Docker Compose environment.
-7. **Future extensibility:** Additional models and inference providers can be introduced without requiring applications to implement provider-specific integrations.
+4. **Usage visibility:** The gateway provides request and token usage information that can be associated with individual application consumers.
+5. **Backend compatibility:** LiteLLM supports integration with Ollama and other inference providers.
+6. **Persistent management:** PostgreSQL can be used to persist gateway management and usage data.
+7. **Deployment simplicity:** The gateway can be deployed as a container and integrated into the existing Docker Compose environment.
+8. **Future extensibility:** Additional models, inference providers, and consumption governance policies can be introduced without requiring applications to implement provider-specific integrations.
 
 The selected technology provides the functionality required for the initial laboratory without introducing the operational complexity of a more extensive API management or Kubernetes-based platform.
 
@@ -229,7 +234,7 @@ The implementation will use the following components:
 | Component | Responsibility |
 |---|---|
 | Ollama | Hosts and executes the inference model. |
-| LiteLLM Proxy | Provides centralized application access, authentication, routing, usage tracking, and governance. |
+| LiteLLM Proxy | Provides centralized application access, authentication, routing, and usage tracking. |
 | PostgreSQL | Provides persistent storage for LiteLLM management and usage data. |
 | Application A | Represents an authorized application consumer with its own API key. |
 | Application B | Represents a second independent application consumer with its own API key. |
@@ -245,6 +250,8 @@ The implementation will follow these principles:
 - Application credentials and administrative secrets are stored outside version-controlled configuration files.
 - Request metadata and usage information are collected without storing complete prompts and responses by default.
 - Docker networks are used to separate application access from backend and management services.
+
+The implementation does not configure per-application budgets, request or token rate limits, or advanced consumption governance policies. These capabilities are reserved for a subsequent laboratory.
 
 The exact configuration, container definitions, environment variables, and network topology will be documented in the Implementation section.
 
@@ -266,9 +273,11 @@ The master key and other administrative secrets must be protected. Compromise of
 
 Usage information depends on the capabilities of the inference backend and the information returned by it. Token counts and cost estimates must not automatically be interpreted as exact hardware resource consumption.
 
-**Rate Limits and Budgets**
+**Advanced Consumption Governance**
 
-Request and token rate limits are different from monetary budgets. The implementation must distinguish between limiting request frequency, token throughput, and accumulated spend.
+LiteLLM supports mechanisms such as request and token rate limits and accumulated budgets. However, these mechanisms are not configured or evaluated as part of this laboratory.
+
+Their configuration, enforcement behavior, and resistance to excessive consumption or abuse will be addressed in a subsequent laboratory.
 
 **Network Security**
 
@@ -280,15 +289,19 @@ High availability, horizontal scaling, and disaster recovery are outside the sco
 
 **Version Management**
 
-The implementation must use a verified LiteLLM release and compatible configuration. Floating image tags should not be treated as reproducible production versions.
+The implementation must use a verified LiteLLM release and compatible configuration.
+
+Floating image tags should not be treated as reproducible production versions. For production deployments, the image should be pinned to a specific release or immutable digest and updated through a controlled process.
 
 ## 9. Conclusion
 
 LiteLLM Proxy has been selected as the most appropriate technology for implementing the LLM Gateway in this laboratory.
 
-It provides a practical combination of application authentication, credential management, model routing, usage tracking, consumption governance, and persistent management data.
+It provides a practical combination of application authentication, credential management, model routing, usage tracking, and persistent management data.
 
 Its Docker-based deployment model is also aligned with the existing laboratory environment.
+
+Furthermore, its additional consumption governance capabilities provide a suitable foundation for future security exercises without expanding the current implementation scope.
 
 The next stage is implementation and validation. The deployment must demonstrate that the selected technology actually enforces the security requirements established in the previous documents.
 

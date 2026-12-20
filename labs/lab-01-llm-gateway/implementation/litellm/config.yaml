@@ -1,0 +1,9 @@
+model_list:
+  - model_name: mysecai-assistant
+    litellm_params:
+      model: ollama_chat/qwen3.5:2b
+      api_base: http://ollama:11434
+      reasoning_effort: none
+
+general_settings:
+  store_prompts_in_spend_logs: false

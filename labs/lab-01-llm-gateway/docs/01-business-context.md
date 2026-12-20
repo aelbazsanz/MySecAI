@@ -74,3 +74,19 @@ The Security team is expected to:
 - Define and validate the security controls introduced by the proposed solution.
 
 The objective is to establish a controlled and manageable LLM consumption architecture that can support multiple independent applications while preserving flexibility in the underlying inference infrastructure.
+
+## 6. Implementation Scope and Future Evolution
+
+The requirements submitted by the business departments represent the organization's broader needs. They do not necessarily need to be implemented all at once.
+
+Lab 01 focuses on establishing the foundational LLM Gateway architecture and validating its core capabilities:
+
+- Centralized application authentication and access management.
+- Independent application credentials and revocation.
+- Model and inference infrastructure abstraction.
+- Request traceability and basic usage visibility.
+- Centralized access to LLM services.
+
+Advanced resource consumption governance, including per-application usage limits, budgets and advanced rate-limiting policies, is deferred to a subsequent laboratory.
+
+This phased approach allows the organization to establish centralized access and visibility before introducing more advanced consumption governance controls.
